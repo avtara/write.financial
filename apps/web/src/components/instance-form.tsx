@@ -9,6 +9,7 @@ import { LOCALES, type Locale } from '@wf/i18n/locale';
 import { Checkbox } from '@wf/ui/checkbox';
 import { SecretInput } from '@wf/ui/secret-input';
 import { useState } from 'react';
+import { flagged, shownErrors } from '../lib/form-errors.ts';
 import type { Result } from '../server/access.ts';
 import type { InstanceDraft, InstanceInput, SmtpInput } from '../server/setup.ts';
 import { Button, Field, FormError, FormNotice, Select, TextInput } from './form.tsx';
@@ -149,7 +150,9 @@ export function InstanceForm({ draft, onSave, onTestEmail, submitLabel }: Instan
   const [timeZones] = useState(() =>
     [...new Set([...Intl.supportedValuesOf('timeZone'), draft.defaultTimezone])].sort(),
   );
-  const [errors, setErrors] = useState<Errors>({});
+  /** The fields the last save or test flagged; their errors follow the values until they are fixed. */
+  const [shown, setShown] = useState<ReadonlySet<keyof Errors>>(new Set());
+  const errors = shownErrors(formErrors(values), shown);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<Outcome>(null);
   const [testing, setTesting] = useState(false);
@@ -160,7 +163,7 @@ export function InstanceForm({ draft, onSave, onTestEmail, submitLabel }: Instan
 
   const save = async () => {
     const found = formErrors(values);
-    setErrors(found);
+    setShown(flagged(found));
     setSaved(null);
     if (Object.keys(found).length > 0) return;
     setSaving(true);
@@ -178,7 +181,7 @@ export function InstanceForm({ draft, onSave, onTestEmail, submitLabel }: Instan
 
   const testEmail = async () => {
     const found = smtpErrors(values);
-    setErrors(found);
+    setShown(flagged(found));
     setTested(null);
     if (Object.keys(found).length > 0) return;
     setTesting(true);
