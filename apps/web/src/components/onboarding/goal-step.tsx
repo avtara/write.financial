@@ -10,7 +10,7 @@ import { emergencyFundEstimate } from '@wf/domain/onboarding';
 import { m } from '@wf/i18n/messages';
 import { AmountInput } from '@wf/ui/amount-input';
 import { Money } from '@wf/ui/money';
-import { ArrowLeft, ArrowRight, House, Plane, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { ArrowRight, House, Plane, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { useState, type SyntheticEvent } from 'react';
 import { colorProps } from '../../lib/colors.ts';
 import { flagged, shownErrors } from '../../lib/form-errors.ts';
@@ -25,7 +25,7 @@ import {
 import { Button, Field, FormError, INPUT_FRAME, Select } from '../form.tsx';
 import { usePreferences } from '../preferences.tsx';
 import { RichMessage } from '../rich-message.tsx';
-import { OnboardingFooter, OnboardingHeading } from './onboarding-layout.tsx';
+import { OnboardingBack, OnboardingFooter, OnboardingHeading } from './onboarding-layout.tsx';
 
 const PRESETS: Readonly<Record<GoalPreset, { icon: LucideIcon; name: () => string; hint: () => string }>> = {
   emergency: { icon: ShieldCheck, name: m.onboarding_goal_emergency, hint: m.onboarding_goal_emergency_hint_plain },
@@ -126,7 +126,7 @@ export function GoalStep({ view, onSaved }: { view: OnboardingView; onSaved: () 
           {m.onboarding_goal_exists({ name: view.goal.name })}
         </p>
         {failure === null ? null : <FormError>{failure}</FormError>}
-        <OnboardingFooter step="goal">
+        <OnboardingFooter step="goal" start={<OnboardingBack to="accounts" />}>
           <Button size="sm" pending={pending === 'skip'} onClick={() => void finish('skip')}>
             <ArrowRight aria-hidden="true" className="size-3.5" />
             {m.onboarding_next()}
@@ -315,15 +315,11 @@ export function GoalStep({ view, onSaved }: { view: OnboardingView; onSaved: () 
         <span className="text-[12px] text-subtle">{m.onboarding_goal_contribution_hint()}</span>
       </div>
       {failure === null ? null : <FormError>{failure}</FormError>}
-      <OnboardingFooter
-        step="goal"
-        start={
-          <Button variant="secondary" size="sm" pending={pending === 'skip'} onClick={() => void finish('skip')}>
-            <ArrowLeft aria-hidden="true" className="size-3.5" />
-            {m.onboarding_goal_skip()}
-          </Button>
-        }
-      >
+      {/* "Kembali" goes back with an arrow; "Lewati" moves on without a goal, next to "Buat tujuan". */}
+      <OnboardingFooter step="goal" start={<OnboardingBack to="accounts" />}>
+        <Button variant="ghost" size="sm" pending={pending === 'skip'} onClick={() => void finish('skip')}>
+          {m.onboarding_goal_skip()}
+        </Button>
         <Button type="submit" size="sm" pending={pending === 'create'}>
           <ArrowRight aria-hidden="true" className="size-3.5" />
           {m.onboarding_goal_create()}
