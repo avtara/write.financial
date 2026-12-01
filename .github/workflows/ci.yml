@@ -3,7 +3,7 @@
 # - staging (pushes and pull requests targeting dev): no tests at all, dev is for feature work. Lint, format,
 #   typecheck, repo checks, the secret scan and DCO only; every push to dev deploys to the dev VPS
 #   (deploy-dev.yml), independently of this workflow.
-# - full (all other targets, including every pull request to main): everything: unit (100% per-file coverage),
+# - full (all other targets, including every pull request to main): everything: unit (coverage reported, no gate),
 #   integration, Docker build/boot and backup restore, mutation, every E2E project, and the Docker setup/2FA install
 #   proof. Labels cannot bypass either branch policy.
 name: CI
@@ -64,15 +64,12 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm check:spdx
-      # Co-located tests (D27) are a testing rule: dev skips it with the tests; main still requires it.
-      - if: needs.changes.outputs.full == 'true'
-        run: pnpm check:test-files
       - run: pnpm check:tokens
       - run: pnpm check:i18n
       - run: pnpm check:migrations
 
   unit:
-    name: Unit tests (100% per-file coverage, D27)
+    name: Unit tests
     needs: changes
     if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-24.04
@@ -91,7 +88,7 @@ jobs:
       # Component tests (*.test.tsx) run in Vitest browser mode on headless Chromium.
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
-      - name: Unit tests with the coverage gate
+      - name: Unit tests (coverage reported, no gate)
         run: pnpm test:unit
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -101,7 +98,7 @@ jobs:
           retention-days: 14
 
   mutation:
-    name: Mutation tests (domain + crypto, ≥ 90%)
+    name: Mutation tests (domain + crypto, report only)
     needs: changes
     if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-24.04

@@ -10,9 +10,10 @@ import { emergencyFundEstimate } from '@wf/domain/onboarding';
 import { m } from '@wf/i18n/messages';
 import { AmountInput } from '@wf/ui/amount-input';
 import { Money } from '@wf/ui/money';
-import { ArrowLeft, ArrowRight, House, Plane, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { ArrowRight, House, Plane, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { useState, type SyntheticEvent } from 'react';
 import { colorProps } from '../../lib/colors.ts';
+import { flagged, shownErrors } from '../../lib/form-errors.ts';
 import { ledgerErrorMessage } from '../../lib/ledger-errors.ts';
 import {
   GOAL_PRESETS,
@@ -24,7 +25,7 @@ import {
 import { Button, Field, FormError, INPUT_FRAME, Select } from '../form.tsx';
 import { usePreferences } from '../preferences.tsx';
 import { RichMessage } from '../rich-message.tsx';
-import { OnboardingFooter, OnboardingHeading } from './onboarding-layout.tsx';
+import { OnboardingBack, OnboardingFooter, OnboardingHeading } from './onboarding-layout.tsx';
 
 const PRESETS: Readonly<Record<GoalPreset, { icon: LucideIcon; name: () => string; hint: () => string }>> = {
   emergency: { icon: ShieldCheck, name: m.onboarding_goal_emergency, hint: m.onboarding_goal_emergency_hint_plain },
@@ -32,6 +33,8 @@ const PRESETS: Readonly<Record<GoalPreset, { icon: LucideIcon; name: () => strin
   house: { icon: House, name: m.onboarding_goal_house, hint: m.onboarding_goal_house_hint },
 };
 const DAYS = Array.from({ length: 28 }, (_, index) => index + 1);
+
+type GoalField = 'target' | 'account' | 'amount' | 'from';
 
 /**
  * "Simpan di" by default: an account set aside, not the everyday one (Bank Jago next to BCA Tahapan): a savings
@@ -61,7 +64,8 @@ export function GoalStep({ view, onSaved }: { view: OnboardingView; onSaved: () 
   const [day, setDay] = useState<number>(view.startDay);
   const daily = accounts[0];
   const [fromId, setFromId] = useState(daily?.id ?? '');
-  const [errors, setErrors] = useState<Partial<Record<'target' | 'account' | 'amount' | 'from', string>>>({});
+  /** The fields the last submit flagged; their errors follow the inputs until they are fixed. */
+  const [shown, setShown] = useState<ReadonlySet<GoalField>>(new Set());
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState<'create' | 'skip' | null>(null);
 
@@ -70,6 +74,18 @@ export function GoalStep({ view, onSaved }: { view: OnboardingView; onSaved: () 
     (account) => account.id !== accountId && account.currency === (goalAccount?.currency ?? baseCurrency),
   );
   const from = sources.find((account) => account.id === fromId);
+
+  const check = (): Partial<Record<GoalField, string>> => {
+    const found: Partial<Record<GoalField, string>> = {};
+    if (target === null || target <= 0n) found.target = m.onboarding_goal_error_target();
+    if (recurring) {
+      if (goalAccount === undefined) found.account = m.onboarding_goal_error_account();
+      if (amount === null || amount <= 0n) found.amount = m.onboarding_goal_error_amount();
+      if (from === undefined) found.from = m.onboarding_goal_error_from();
+    }
+    return found;
+  };
+  const errors = shownErrors(check(), shown);
 
   const finish = async (action: 'create' | 'skip') => {
     setPending(action);
@@ -97,14 +113,8 @@ export function GoalStep({ view, onSaved }: { view: OnboardingView; onSaved: () 
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    const found: typeof errors = {};
-    if (target === null || target <= 0n) found.target = m.onboarding_goal_error_target();
-    if (recurring) {
-      if (goalAccount === undefined) found.account = m.onboarding_goal_error_account();
-      if (amount === null || amount <= 0n) found.amount = m.onboarding_goal_error_amount();
-      if (from === undefined) found.from = m.onboarding_goal_error_from();
-    }
-    setErrors(found);
+    const found = check();
+    setShown(flagged(found));
     if (Object.keys(found).length === 0) void finish('create');
   };
 
@@ -116,7 +126,7 @@ export function GoalStep({ view, onSaved }: { view: OnboardingView; onSaved: () 
           {m.onboarding_goal_exists({ name: view.goal.name })}
         </p>
         {failure === null ? null : <FormError>{failure}</FormError>}
-        <OnboardingFooter step="goal">
+        <OnboardingFooter step="goal" start={<OnboardingBack to="accounts" />}>
           <Button size="sm" pending={pending === 'skip'} onClick={() => void finish('skip')}>
             <ArrowRight aria-hidden="true" className="size-3.5" />
             {m.onboarding_next()}
@@ -305,15 +315,11 @@ export function GoalStep({ view, onSaved }: { view: OnboardingView; onSaved: () 
         <span className="text-[12px] text-subtle">{m.onboarding_goal_contribution_hint()}</span>
       </div>
       {failure === null ? null : <FormError>{failure}</FormError>}
-      <OnboardingFooter
-        step="goal"
-        start={
-          <Button variant="secondary" size="sm" pending={pending === 'skip'} onClick={() => void finish('skip')}>
-            <ArrowLeft aria-hidden="true" className="size-3.5" />
-            {m.onboarding_goal_skip()}
-          </Button>
-        }
-      >
+      {/* "Kembali" goes back with an arrow; "Lewati" moves on without a goal, next to "Buat tujuan". */}
+      <OnboardingFooter step="goal" start={<OnboardingBack to="accounts" />}>
+        <Button variant="ghost" size="sm" pending={pending === 'skip'} onClick={() => void finish('skip')}>
+          {m.onboarding_goal_skip()}
+        </Button>
         <Button type="submit" size="sm" pending={pending === 'create'}>
           <ArrowRight aria-hidden="true" className="size-3.5" />
           {m.onboarding_goal_create()}

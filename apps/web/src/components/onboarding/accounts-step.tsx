@@ -5,6 +5,7 @@
  * "+ Lainnya…" and "Detail" with the full `AccountForm`, and the live "Saldo tersedia". "Lanjut" saves the rows.
  */
 import type { AccountView } from '@wf/db/accounts';
+import { matchProvider } from '@wf/domain/catalog';
 import type { AccountType } from '@wf/domain/ledger';
 import { m } from '@wf/i18n/messages';
 import { AmountInput } from '@wf/ui/amount-input';
@@ -29,6 +30,8 @@ interface Row {
   readonly account: AccountView | null;
   readonly type: AccountType;
   readonly providerName: string;
+  /** The catalog provider whose logo the row shows: the saved link, or the chip's provider ("BCA" → BCA). */
+  readonly catalogId: string | null;
   readonly displayName: string;
   readonly currency: string;
   readonly color: string;
@@ -44,6 +47,7 @@ function rowOf(account: AccountView): Row {
     account,
     type: account.type,
     providerName: account.providerName,
+    catalogId: account.catalogId,
     displayName: account.displayName,
     currency: account.currency,
     color: account.color,
@@ -84,7 +88,17 @@ export function AccountsStep({ view, onSaved }: { view: OnboardingView; onSaved:
   };
   const add = (quick: QuickAccount) => {
     const key = crypto.randomUUID();
-    setRows((current) => [...current, { ...quick, key, account: null, currency: baseCurrency, balance: null }]);
+    setRows((current) => [
+      ...current,
+      {
+        ...quick,
+        key,
+        account: null,
+        catalogId: matchProvider(quick.providerName, quick.type),
+        currency: baseCurrency,
+        balance: null,
+      },
+    ]);
     focusKey.current = key;
   };
   const remove = async (row: Row) => {
@@ -181,7 +195,7 @@ export function AccountsStep({ view, onSaved }: { view: OnboardingView; onSaved:
                       type: row.type,
                       color: row.color,
                       logoKey: row.account?.logoKey ?? null,
-                      catalogId: row.account?.catalogId ?? null,
+                      catalogId: row.catalogId,
                     }}
                   />
                   <div className="flex min-w-0 flex-1 flex-col">
@@ -313,6 +327,7 @@ export function AccountsStep({ view, onSaved }: { view: OnboardingView; onSaved:
                   initial: {
                     type: detailRow.type,
                     providerName: detailRow.providerName,
+                    catalogId: detailRow.catalogId,
                     displayName: detailRow.displayName,
                     color: detailRow.color,
                     ...(editable(detailRow) ? { openingMinor: detailRow.balance } : {}),

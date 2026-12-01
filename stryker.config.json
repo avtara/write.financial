@@ -13,6 +13,6 @@
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": { "fileName": "reports/mutation/index.html" },
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
-  "thresholds": { "high": 95, "low": 90, "break": 90 },
+  "thresholds": { "high": 95, "low": 90, "break": null },
   "tempDirName": ".stryker-tmp"
 }

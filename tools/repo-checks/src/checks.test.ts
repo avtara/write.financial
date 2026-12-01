@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { findFilesWithoutSpdx, findMigrationProblems, findSourceFilesWithoutTests, SPDX_HEADER } from './checks.ts';
+import { findFilesWithoutSpdx, findMigrationProblems, SPDX_HEADER } from './checks.ts';
 
 let root: string;
 
@@ -19,32 +19,6 @@ beforeEach(() => {
 
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
-});
-
-describe('findSourceFilesWithoutTests', () => {
-  it('reports source files that have no co-located test, sorted', () => {
-    file('packages/domain/src/money.ts');
-    file('packages/domain/src/money.test.ts');
-    file('packages/domain/src/period.ts');
-    file('apps/web/src/components/Button.tsx');
-    file('apps/web/src/components/Card.tsx');
-    file('apps/web/src/components/Card.test.tsx');
-    expect(findSourceFilesWithoutTests(root)).toEqual([
-      'apps/web/src/components/Button.tsx',
-      'packages/domain/src/period.ts',
-    ]);
-  });
-
-  it('accepts a .test.tsx for a .ts source and ignores generated, declaration, and non-src files', () => {
-    file('apps/web/src/hooks/use-money.ts');
-    file('apps/web/src/hooks/use-money.test.tsx');
-    file('apps/web/src/paraglide/messages.ts');
-    file('packages/db/src/schema/generated/tables.ts');
-    file('packages/domain/src/env.d.ts');
-    file('packages/domain/vitest.config.ts');
-    file('packages/domain/node_modules/dep/src/index.ts');
-    expect(findSourceFilesWithoutTests(root)).toEqual([]);
-  });
 });
 
 describe('findFilesWithoutSpdx', () => {

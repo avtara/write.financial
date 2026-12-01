@@ -22,6 +22,7 @@ import { ChevronsUpDown, Lock, Upload } from 'lucide-react';
 import { useRef, useState, type SyntheticEvent, type ReactNode } from 'react';
 import { maskPhone } from '../../lib/accounts.ts';
 import { colorProps, HEX_COLOR, isColorToken, PALETTE_COLORS } from '../../lib/colors.ts';
+import { flagged, shownErrors } from '../../lib/form-errors.ts';
 import { ledgerErrorMessage } from '../../lib/ledger-errors.ts';
 import { accountTypeLabel } from '../../lib/ledger-labels.ts';
 import {
@@ -168,7 +169,9 @@ export interface AccountFormProps {
   /** The type a new account starts with. */
   readonly defaultType?: AccountType;
   /** Values that replace the starting ones (onboarding's quick rows open "Detail" with what was typed). */
-  readonly initial?: Partial<Pick<AccountDraft, 'type' | 'providerName' | 'displayName' | 'openingMinor' | 'color'>>;
+  readonly initial?: Partial<
+    Pick<AccountDraft, 'type' | 'providerName' | 'catalogId' | 'displayName' | 'openingMinor' | 'color'>
+  >;
   /** The user's base currency, the default for a new account. */
   readonly baseCurrency: string;
   readonly today: LocalDate;
@@ -197,7 +200,9 @@ export function AccountForm({
     ...draftOf(account, initial?.type ?? defaultType, today, baseCurrency),
     ...initial,
   }));
-  const [errors, setErrors] = useState<DraftErrors>({});
+  /** The fields the last submit flagged; their errors follow the draft until it is fixed. */
+  const [shown, setShown] = useState<ReadonlySet<keyof DraftErrors>>(new Set());
+  const errors = shownErrors(validateDraft(draft).errors, shown);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [logo, setLogo] = useState<LogoChange>(null);
@@ -214,7 +219,7 @@ export function AccountForm({
   const submit = async (event: SyntheticEvent) => {
     event.preventDefault();
     const checked = validateDraft(draft);
-    setErrors(checked.errors);
+    setShown(flagged(checked.errors));
     if (checked.input === null) return;
     setPending(true);
     setFailure(null);

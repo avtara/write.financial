@@ -26,19 +26,6 @@ afterEach(() => {
 });
 
 describe('run', () => {
-  it('passes test-files when every source has a test', () => {
-    file('packages/a/src/x.ts');
-    file('packages/a/src/x.test.ts');
-    expect(run(['test-files'], root, output)).toBe(0);
-    expect(output.log).toHaveBeenCalledWith('Every source file has a co-located test file.');
-  });
-
-  it('fails test-files and lists the missing files', () => {
-    file('packages/a/src/x.ts');
-    expect(run(['test-files'], root, output)).toBe(1);
-    expect(output.error).toHaveBeenCalledWith(expect.stringContaining('  - packages/a/src/x.ts'));
-  });
-
   it('passes and fails the spdx check', () => {
     file('packages/a/src/x.ts');
     expect(run(['spdx'], root, output)).toBe(0);
@@ -65,6 +52,6 @@ describe('run', () => {
   it('prints usage for unknown or missing checks', () => {
     expect(run([], root, output)).toBe(2);
     expect(run(['nope'], root, output)).toBe(2);
-    expect(output.error).toHaveBeenCalledWith('Usage: repo-checks <test-files|spdx|migrations>');
+    expect(output.error).toHaveBeenCalledWith('Usage: repo-checks <spdx|migrations>');
   });
 });

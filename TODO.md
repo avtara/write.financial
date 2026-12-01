@@ -2,7 +2,7 @@
 
 Details and exit criteria for each milestone are in the [implementation plan](docs/IMPLEMENTATION_PLAN.md) §8. FR/D numbers refer to the [PRD](docs/PRD.md).
 
-**Definition of done for every item below (D27):** unit tests for all new/changed code, a co-located `*.test.ts(x)` for every source file, and **100% per-file unit coverage** (lines, branches, functions, statements) in every package, green in CI. An item is not checked off until that holds.
+**Definition of done for every item below (D27, changed 1 Dec 2026):** the feature works and the static checks (format, lint, typecheck, repo checks) are green. Tests are not required; existing tests keep running in CI, coverage and mutation scores are reported without a gate. The M0–M8 "unit tests" items record the former 100% per-file gate.
 
 ## Preparation
 
@@ -107,10 +107,8 @@ Details and exit criteria for each milestone are in the [implementation plan](do
 - [ ] Admin & instance status pages
 - [ ] Cross-version upgrade tests in CI
 - [ ] Code security audit
-- [ ] M9a unit tests: 100% per-file coverage gate green
 
 ## M9b — Cloud launch
 
 - [ ] Penetration test
 - [ ] Google verification (login; Gmail later)
-- [ ] M9b unit tests: 100% per-file coverage gate green

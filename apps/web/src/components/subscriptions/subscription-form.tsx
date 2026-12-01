@@ -24,6 +24,7 @@ import { SegmentedControl } from '@wf/ui/segmented-control';
 import { Switch } from '@wf/ui/switch';
 import { ClipboardList, ImagePlus, Repeat, TrendingUp, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { flagged, shownErrors } from '../../lib/form-errors.ts';
 import { ledgerErrorMessage } from '../../lib/ledger-errors.ts';
 import { getReferenceRate } from '../../server/fn/ledger.ts';
 import {
@@ -191,7 +192,9 @@ function FormBody({
       prefill,
     ),
   );
-  const [errors, setErrors] = useState<DraftErrors>({});
+  /** The fields the last submit flagged; their errors follow the draft until it is fixed. */
+  const [shown, setShown] = useState<ReadonlySet<keyof DraftErrors>>(new Set());
+  const errors = shownErrors(validateDraft(draft, today), shown);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [logo, setLogo] = useState<LogoChange>(null);
@@ -235,7 +238,7 @@ function FormBody({
   const submit = async (event: SyntheticEvent) => {
     event.preventDefault();
     const checked = validateDraft(draft, today);
-    setErrors(checked);
+    setShown(flagged(checked));
     if (Object.keys(checked).length > 0) return;
     setPending(true);
     setFailure(null);

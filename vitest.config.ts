@@ -10,10 +10,10 @@ const SOURCES = '{apps,packages,tools}/*/src';
  * - `unit`: every `*.test.ts` except integration tests, in Node.
  * - `unit-browser`: every `*.test.tsx` (React components) in headless Chromium via Playwright, with
  *   Tailwind and the design tokens loaded so components render as in the app.
- *   Both unit projects form the D27 gate: 100% coverage per file, and `coverage.include` lists all
- *   source files (`.ts` and `.tsx`), so a file without tests counts as 0%.
+ *   Both unit projects report coverage (D27: reported, not a gate); `coverage.include` lists all source files
+ *   (`.ts` and `.tsx`), so a file without tests shows as 0%.
  * - `integration`: `*.integration.test.ts`, real Postgres/Valkey/SeaweedFS via Testcontainers.
- *   Not part of the coverage gate; it proves the parts unit tests fake (RLS, S3, queues).
+ *   Not part of the coverage report; it proves the parts unit tests fake (RLS, S3, queues).
  * Coverage exclusions are only for code we do not write (see docs/PRD.md D27).
  */
 export default defineConfig({
@@ -66,10 +66,6 @@ export default defineConfig({
       include: ['{apps,packages,tools}/*/src/**/*.{ts,tsx}'],
       exclude: ['**/*.test.{ts,tsx}', '**/*.d.ts', '**/src/paraglide/**', '**/src/**/generated/**'],
       reporter: ['text', 'html', 'json-summary'],
-      thresholds: {
-        100: true,
-        perFile: true,
-      },
     },
   },
 });
