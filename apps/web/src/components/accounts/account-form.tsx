@@ -168,7 +168,9 @@ export interface AccountFormProps {
   /** The type a new account starts with. */
   readonly defaultType?: AccountType;
   /** Values that replace the starting ones (onboarding's quick rows open "Detail" with what was typed). */
-  readonly initial?: Partial<Pick<AccountDraft, 'type' | 'providerName' | 'displayName' | 'openingMinor' | 'color'>>;
+  readonly initial?: Partial<
+    Pick<AccountDraft, 'type' | 'providerName' | 'catalogId' | 'displayName' | 'openingMinor' | 'color'>
+  >;
   /** The user's base currency, the default for a new account. */
   readonly baseCurrency: string;
   readonly today: LocalDate;
