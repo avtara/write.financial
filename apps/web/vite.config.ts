@@ -14,14 +14,14 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart({
       router: {
-        // Relative to `src/`. `src/generated/` is excluded from the coverage gate, the test-file check, and the SPDX check.
+        // Relative to `src/`. `src/generated/` is excluded from the coverage report and the SPDX check.
         // The generator runs whenever Vite resolves this config: `pnpm routes` does only that (a few seconds, no build),
         // so a rebase conflict in the file is resolved by taking either side and running it.
         generatedRouteTree: './generated/routeTree.gen.ts',
         quoteStyle: 'single',
         semicolons: true,
         addExtensions: true,
-        // Co-located unit tests (D27) live next to the route files.
+        // Co-located unit tests live next to the route files.
         routeFileIgnorePattern: '\\.test\\.tsx?$',
       },
     }),

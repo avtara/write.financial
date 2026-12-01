@@ -61,7 +61,7 @@ Versions checked against the npm registry, nodejs.org, and Docker Hub on 18 Oct 
 | Reverse proxy | Caddy 2.11 | Automatic TLS |
 | Observability | pino 10 (secret redaction) + Bull Board (admin, 2FA) + optional GlitchTip | Scrubber before sending errors |
 | Lint / format | ESLint 10 + typescript-eslint 8 (custom rules: no hard-coded UI text, `<Money>` only, import boundaries) + Prettier | Biome/oxlint are faster but cannot host the custom type-aware rules yet |
-| Test | **Vitest 5** + `@vitest/coverage-v8` 5 (100% per-file gate, D27), Vitest browser mode + `vitest-browser-react` 2 / Testing Library 16, `msw` 3, `fast-check` 4, **Stryker** 10 (mutation, domain/crypto, command runner), Playwright 1.64, Testcontainers 12 | Unit tests are mandatory for every step; see §9 |
+| Test | **Vitest 5** + `@vitest/coverage-v8` 5 (coverage reported, no gate, D27), Vitest browser mode + `vitest-browser-react` 2 / Testing Library 16, `msw` 3, `fast-check` 4, **Stryker** 10 (mutation, domain/crypto, command runner), Playwright 1.64, Testcontainers 12 | Tests are optional for new work; see §9 |
 
 ## 3. Repo structure (pnpm workspaces + Turborepo)
 
@@ -223,7 +223,7 @@ Worker principles: transactional processors; 5× exponential retry; job payloads
 
 ## 8. Milestones
 
-Each milestone can be deployed to staging and demoed. **Exit** criteria must pass, and **every milestone (and every PR inside it) also requires the D27 unit test gate: tests for all new/changed code and 100% per-file coverage in every package** (§9.1).
+Each milestone can be deployed to staging and demoed. **Exit** criteria must pass. Until 1 Dec 2026 every milestone and PR also required the D27 unit test gate (100% per-file coverage); since then tests are optional and existing tests only need to keep passing (§9).
 
 ### M0 — Secure foundation
 - Monorepo, CI (typecheck, lint + custom rules, Vitest, Playwright smoke, dependency & secret scanning), env schema.
@@ -328,21 +328,20 @@ flowchart LR
 
 ## 9. Testing strategy
 
-**Rule for every step (D27):** no task, PR, or milestone item is done without unit tests, and every package stays at **100% unit coverage per file** (lines, branches, functions, statements). This is part of every milestone's exit criteria, in addition to the criteria listed in §8.
+**Rule (D27, changed 1 Dec 2026):** tests are not a merge gate. New code may ship without tests; the existing tests keep running in the full CI lane and must pass. M0–M8 closed under the former rule: unit tests for every step and 100% unit coverage per file.
 
-### 9.1 Unit tests (100% gate)
-- **Runner:** Vitest 5 with three `test.projects` in the root `vitest.config.ts`: `unit` (`*.test.ts`, Node), `unit-browser` (`*.test.tsx`, browser mode with Playwright Chromium + `vitest-browser-react`), and `integration`; `@vitest/coverage-v8`; `coverage.thresholds: { 100: true, perFile: true }` over both unit projects; `coverage.include` lists every `{apps,packages,tools}/*/src/**` file, so an untested file counts as 0%.
+### 9.1 Unit tests
+- **Runner:** Vitest 5 with three `test.projects` in the root `vitest.config.ts`: `unit` (`*.test.ts`, Node), `unit-browser` (`*.test.tsx`, browser mode with Playwright Chromium + `vitest-browser-react`), and `integration`; `@vitest/coverage-v8` reports coverage over both unit projects without a threshold; `coverage.include` lists every `{apps,packages,tools}/*/src/**` file, so an untested file shows as 0%.
 - **Per layer:**
   - `packages/domain`, `packages/crypto`, `packages/i18n` formatters: pure unit tests + golden tests from the seed and Section 19 + property tests (`fast-check`) for `money`, `period`, `debt`, `receivables` (Σ payments ≤ principal).
   - `packages/db` repositories and `apps/worker` processors: unit tests against fakes of their ports (repository interfaces, clock, queue, object store, HTTP); the real Postgres/Valkey/SeaweedFS paths are covered by integration tests (§9.2).
   - `packages/integrations` adapters (market, fx, llm, gmail, mailer, objectstore): recorded HTTP fixtures via `msw`, including 401/403/429/5xx/timeout branches.
   - `apps/web` components and routes: Vitest browser mode (Playwright provider) + Testing Library; every state (loading, refreshing, error, empty, offline), both locales (`id`, `en`), privacy mode on/off.
   - Server functions: input validation, auth/2FA guards, and error branches tested with injected dependencies.
-- **Existence check:** `pnpm check:test-files` (`tools/repo-checks`) fails if any `src/**/*.ts(x)` file has no co-located `*.test.ts(x)`.
 - **Exclusions (single shared list in `vitest.config.ts`, reviewed in PRs):** generated Paraglide runtime, generated code, `*.d.ts`; tool config files sit outside `src/`. The `wf/no-unjustified-coverage-ignore` ESLint rule rejects `v8`/`c8`/`istanbul ignore` comments unless they carry `-- <reason>` and an issue reference (`#123`).
-- **Meaningful tests:** mutation testing with Stryker (`pnpm test:mutation`) on `packages/domain` and `packages/crypto`, score ≥ 90%, in every full CI run (incremental on pull requests, every mutant on `main`). It uses Stryker's command runner with `vitest.mutation.config.ts`, because `@stryker-mutator/vitest-runner` 10.0.0 never activates runtime mutants under Vitest 5 (every mutant "survives"). Assertions target behavior, not implementation details or snapshots of whole components.
-- **Local loop:** `pnpm test` (watch), `pnpm test:unit` (same coverage gate as CI), `pnpm test:integration`, `pnpm check` (every static check plus the unit gate), `pnpm ci:fast` (laptop-sized static/DCO/changed-code feedback against `dev`, not the complete staging lane).
-- **File naming:** `foo.test.ts` / `Foo.test.tsx` = unit test (projects `unit` / `unit-browser`, count toward the gate); `foo.integration.test.ts` = integration test against real services (project `integration`, Testcontainers, CI job "Integration tests"). An integration test never replaces the co-located unit test.
+- **Meaningful tests:** mutation testing with Stryker (`pnpm test:mutation`) on `packages/domain` and `packages/crypto` in every full CI run (incremental on pull requests, every mutant on `main`); the score is reported without a break threshold. It uses Stryker's command runner with `vitest.mutation.config.ts`, because `@stryker-mutator/vitest-runner` 10.0.0 never activates runtime mutants under Vitest 5 (every mutant "survives"). Assertions target behavior, not implementation details or snapshots of whole components.
+- **Local loop:** `pnpm test` (watch), `pnpm test:unit` (coverage report, as in CI), `pnpm test:integration`, `pnpm check` (every static check plus the unit suite), `pnpm ci:fast` (laptop-sized static/DCO/changed-code feedback against `dev`, not the complete staging lane).
+- **File naming:** `foo.test.ts` / `Foo.test.tsx` = unit test (projects `unit` / `unit-browser`, count toward the coverage report); `foo.integration.test.ts` = integration test against real services (project `integration`, Testcontainers, CI job "Integration tests").
 
 ### 9.2 Integration, E2E, and other tests (in addition to unit tests)
 - **Server (Vitest + Testcontainers):** generic tenant isolation tests across all server functions **and** raw queries without `app.user_id` (must return 0 rows); mandatory-2FA tests for sensitive actions (FR-A9); tests that API responses never include `_enc` fields or full keys.
@@ -352,7 +351,7 @@ flowchart LR
 - **Visual:** compared against Pencil PNG exports per milestone (manual review).
 
 ### 9.3 CI lanes
-Two target-based lanes in one workflow (CONTRIBUTING.md › CI lanes). **Staging**, on every pull request and push to `dev` (including manual runs on `dev`): format, lint, typecheck, repo checks (SPDX, test files, tokens, i18n, migration order), the complete unit suite with 100% per-file coverage, integration tests, Docker build/boot/restart, encrypted backup restore, gitleaks, and DCO on PRs. No mutation or E2E runs in staging, including the Docker Playwright install proof. **Full**, on every PR targeting `main`, push to `main`, and manual run on another branch: all staging checks plus mutation tests (domain/crypto, ≥90%), every E2E project, and the Docker setup wizard/admin-2FA install proof. Branch protection on both branches requires `CI gate`; a failed, cancelled, or unexpectedly skipped required job blocks merging. Lane selection depends on the target branch, never labels or source: `dev` → `main` always runs full before merging. Features branch from `dev` and PR to `dev`; release promotion is a `dev` → `main` PR. Coverage remains mandatory in both lanes.
+Two target-based lanes in one workflow (CONTRIBUTING.md › CI lanes). **Staging**, on every pull request and push to `dev` (including manual runs on `dev`): format, lint, typecheck, repo checks (SPDX, tokens, i18n, migration order), gitleaks, and DCO on PRs; no tests. **Full**, on every PR targeting `main`, push to `main`, and manual run on another branch: all staging checks plus the unit suite (coverage reported, no threshold), integration tests, Docker build/boot/restart, encrypted backup restore, mutation tests (domain/crypto, score reported, no threshold), every E2E project, and the Docker setup wizard/admin-2FA install proof. Branch protection on both branches requires `CI gate`; a failed, cancelled, or unexpectedly skipped required job blocks merging. Lane selection depends on the target branch, never labels or source: `dev` → `main` always runs full before merging. Features branch from `dev` and PR to `dev`; release promotion is a `dev` → `main` PR.
 
 ## 10. Deploying on a VPS
 

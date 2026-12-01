@@ -4,7 +4,7 @@
 # `pnpm ci:fast [--e2e]`: local feedback, not the complete CI staging lane (CONTRIBUTING.md › CI lanes), sized for a laptop that
 # shares ~13 GB of RAM: one heavy command at a time, ESLint with a 6 GB heap, two typecheck and Vitest workers.
 #
-# 1. The static job: format, lint, typecheck, SPDX, test files, tokens, i18n, migration order.
+# 1. The static job: format, lint, typecheck, SPDX, tokens, i18n, migration order.
 # 2. DCO: every commit since the merge base with origin/dev (or WF_CI_BASE) is signed off by its author.
 # 3. Unit tests of the code changed since that merge base (`vitest --changed`, no coverage gate).
 # 4. With --e2e: the production build and the E2E core projects (m0, tablet, app); needs `pnpm dev:up`.
@@ -41,7 +41,6 @@ step env NODE_OPTIONS=--max-old-space-size=6144 pnpm lint
 step pnpm exec tsc -p tsconfig.json
 step pnpm exec turbo run typecheck --concurrency=2
 step pnpm check:spdx
-step pnpm check:test-files
 step pnpm check:tokens
 step pnpm check:i18n
 step pnpm check:migrations

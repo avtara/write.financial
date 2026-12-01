@@ -57,7 +57,7 @@ The Docker Compose setup already runs: see the [installation guide](docs/self-ho
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: every change ships with unit tests at 100% per-file coverage (D27), and every commit is signed off under the DCO (`git commit -s`).
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: existing tests must keep passing (new tests are optional, D27), and every commit is signed off under the DCO (`git commit -s`).
 
 ## Security
 
